@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gama Yaga Injector v2 | Bookmarklet</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Inter:wght@400;800;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #050505;
+            --primary: #00ffcc;
+            --primary-glow: rgba(0, 255, 204, 0.4);
+            --card-bg: #0a0a0a;
+            --border-color: #222;
+        }
+        body {
+            background-color: var(--bg-color); color: #e0e0e0; font-family: 'Inter', sans-serif;
+            background-image: linear-gradient(rgba(0, 255, 204, 0.02) 1px, transparent 1px), linear-gradient(90deg, rgba(0, 255, 204, 0.02) 1px, transparent 1px);
+            background-size: 40px 40px; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0;
+        }
+        .font-code { font-family: 'JetBrains Mono', monospace; }
+        .cyber-card {
+            background-color: var(--card-bg); border: 1px solid var(--border-color); border-top: 4px solid var(--primary);
+            border-radius: 12px; padding: 40px; max-width: 600px; width: 90%;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.8); position: relative; overflow: hidden;
+        }
+        .cyber-card::before {
+            content: ''; position: absolute; top: -50px; left: -50px; width: 100px; height: 100px;
+            background: var(--primary); filter: blur(80px); opacity: 0.5; pointer-events: none;
+        }
+        .bookmarklet-btn {
+            display: inline-block; background: rgba(0, 255, 204, 0.1); color: var(--primary);
+            border: 2px solid var(--primary); padding: 16px 32px; font-size: 1.2rem;
+            font-weight: 900; text-transform: uppercase; text-decoration: none; border-radius: 8px;
+            cursor: grab; transition: 0.3s; box-shadow: 0 0 20px var(--primary-glow); letter-spacing: 1px;
+        }
+        .bookmarklet-btn:hover { background: var(--primary); color: #000; box-shadow: 0 0 40px var(--primary-glow); transform: translateY(-2px); }
+        .bookmarklet-btn:active { cursor: grabbing; }
+        .step-list { list-style: none; padding: 0; margin: 30px 0; }
+        .step-list li { position: relative; padding-left: 35px; margin-bottom: 20px; font-size: 1.05rem; color: #bbb; }
+        .step-list li::before {
+            content: attr(data-step); position: absolute; left: 0; top: -2px; width: 24px; height: 24px;
+            background: var(--primary); color: #000; font-weight: bold; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center; font-size: 0.8rem;
+        }
+        .highlight { color: #fff; font-weight: 800; }
+    </style>
+</head>
+<body>
+
+    <div class="cyber-card">
+        <h1 class="text-4xl font-black tracking-tighter text-white mb-2">GAMA <span class="text-[#00ffcc]">INJECTOR v2</span></h1>
+        <p class="font-code text-sm text-[#00ffcc] mb-8 uppercase tracking-widest">Wurm Yaga Map • GPS Overlay</p>
+        <p class="text-gray-400 mb-6 leading-relaxed">
+            Nova versão com <span class="highlight">Auto-Weld (Costura de Ruas)</span> e <span class="highlight">Fallback Off-road (Linha Direta)</span>. Ele forçará as estradas para evitar montanhas, mas se não houver caminho de jeito nenhum, traçará uma linha reta.
+        </p>
+
+        <ul class="step-list font-medium">
+            <li data-step="1">Exiba a sua <span class="highlight">Barra de Favoritos</span> (Ctrl+Shift+B).</li>
+            <li data-step="2">Clique e <span class="highlight">arraste o botão abaixo</span> para a barra de favoritos.</li>
+            <li data-step="3">Abra o mapa <span class="highlight">Yaga</span>.</li>
+            <li data-step="4">Clique no favorito para iniciar o motor GAMA.</li>
+        </ul>
+
+        <div class="text-center mt-10 mb-4">
+            <a id="drag-btn" href="#" draggable="true" class="bookmarklet-btn font-code">🚀 Ativar GAMA GPS v2</a>
+        </div>
+    </div>
+
+    <script>
+        const rawCode = `
+        (function() {
+            if (!window.sheetData) {
+                alert("GAMA GPS: Dados 'sheetData' ausentes. Va para o site do Yaga.");
+                return;
+            }
+            if (document.getElementById('gama-gps-hud')) {
+                alert("GAMA GPS: Sistema ja esta rodando!");
+                return;
+            }
+
+            const hud = document.createElement('div');
+            hud.id = 'gama-gps-hud';
+            hud.style.cssText = 'position:fixed;top:20px;left:20px;width:320px;z-index:9999;background:rgba(5,5,5,0.95);backdrop-filter:blur(10px);border:1px solid rgba(0,255,204,0.3);border-radius:8px;box-shadow:0 0 30px rgba(0,0,0,0.8);padding:20px;color:#fff;font-family:sans-serif;user-select:none;';
+            hud.innerHTML = '<h1 style="margin:0 0 5px 0;font-size:24px;font-weight:900;letter-spacing:-1px;">GAMA <span style="color:#00ffcc;">GPS v2</span></h1><p style="margin:0 0 15px 0;font-size:11px;color:#aaa;font-family:monospace;">ROTEAMENTO TATICO ATIVO</p><div style="background:rgba(0,0,0,0.5);padding:10px;border:1px solid #333;border-radius:5px;margin-bottom:15px;" id="gama-status-box"><div style="font-size:10px;color:#666;margin-bottom:5px;font-family:monospace;">STATUS</div><div id="gama-status" style="font-size:13px;font-weight:bold;color:#ffcc00;">SINCRONIZANDO... (MOVA O MAPA)</div></div><div style="font-size:12px;margin-bottom:10px;display:flex;align-items:center;"><div style="width:10px;height:10px;border-radius:50%;background:#00ffcc;box-shadow:0 0 10px #00ffcc;margin-right:10px;"></div><span>Origem: <span id="gama-pos-a" style="color:#888;font-family:monospace;">Aguardando...</span></span></div><div style="font-size:12px;margin-bottom:20px;display:flex;align-items:center;"><div style="width:10px;height:10px;border-radius:50%;background:#ff0055;box-shadow:0 0 10px #ff0055;margin-right:10px;"></div><span>Destino: <span id="gama-pos-b" style="color:#888;font-family:monospace;">Aguardando...</span></span></div><button id="gama-btn-reset" style="width:100%;padding:10px;background:transparent;border:1px solid #555;color:#ddd;border-radius:4px;font-weight:bold;cursor:pointer;">LIMPAR ROTA</button>';
+            document.body.appendChild(hud);
+
+            function initGPS(fbCanvas) {
+                const uiStatus = document.getElementById('gama-status');
+                const boxStatus = document.getElementById('gama-status-box');
+                
+                class NavMesh {
+                    constructor() { this.nodes = new Map(); }
+                    getId(x, y) { return Math.round(x)+','+Math.round(y); }
+                    distance(x1, y1, x2, y2) { return Math.sqrt((x2 - x1)**2 + (y2 - y1)**2); }
+                    connect(x1, y1, x2, y2, customCost = 0) {
+                        const id1 = this.getId(x1, y1); const id2 = this.getId(x2, y2);
+                        const dist = customCost > 0 ? customCost : this.distance(x1, y1, x2, y2);
+                        if (!this.nodes.has(id1)) this.nodes.set(id1, {x: x1, y: y1, edges: []});
+                        if (!this.nodes.has(id2)) this.nodes.set(id2, {x: x2, y: y2, edges: []});
+                        this.nodes.get(id1).edges.push({ target: id2, cost: dist });
+                        this.nodes.get(id2).edges.push({ target: id1, cost: dist });
+                    }
+                    addPath(points) {
+                        for (let i = 0; i < points.length - 1; i++) {
+                            this.connect(points[i][0], points[i][1], points[i+1][0], points[i+1][1]);
+                        }
+                    }
+                    weldGaps(maxDist) {
+                        const nodesArr = Array.from(this.nodes.values());
+                        for(let i=0; i<nodesArr.length; i++) {
+                            for(let j=i+1; j<nodesArr.length; j++) {
+                                let dist = this.distance(nodesArr[i].x, nodesArr[i].y, nodesArr[j].x, nodesArr[j].y);
+                                if(dist > 0 && dist < maxDist) {
+                                    this.connect(nodesArr[i].x, nodesArr[i].y, nodesArr[j].x, nodesArr[j].y, dist * 5);
+                                }
+                            }
+                        }
+                    }
+                    findNearestNode(x, y) {
+                        let nearest = null; let minDist = Infinity;
+                        for (const [id, node] of this.nodes.entries()) {
+                            const dist = this.distance(x, y, node.x, node.y);
+                            if (dist < minDist) { minDist = dist; nearest = id; }
+                        }
+                        return { id: nearest, node: this.nodes.get(nearest) };
+                    }
+                    findRoute(startId, endId) {
+                        const openSet = new Set([startId]);
+                        const cameFrom = new Map();
+                        const gScore = new Map();
+                        const fScore = new Map();
+                        for (const id of this.nodes.keys()) { gScore.set(id, Infinity); fScore.set(id, Infinity); }
+                        gScore.set(startId, 0);
+                        const endNode = this.nodes.get(endId);
+                        fScore.set(startId, this.distance(this.nodes.get(startId).x, this.nodes.get(startId).y, endNode.x, endNode.y));
+                        while (openSet.size > 0) {
+                            let currentId = null; let lowestF = Infinity;
+                            for (const id of openSet) { if (fScore.get(id) < lowestF) { lowestF = fScore.get(id); currentId = id; } }
+                            if (currentId === endId) return this.reconstructPath(cameFrom, currentId);
+                            openSet.delete(currentId);
+                            const current = this.nodes.get(currentId);
+                            for (const edge of current.edges) {
+                                const tentativeG = gScore.get(currentId) + edge.cost;
+                                if (tentativeG < gScore.get(edge.target)) {
+                                    cameFrom.set(edge.target, currentId);
+                                    gScore.set(edge.target, tentativeG);
+                                    const targetNode = this.nodes.get(edge.target);
+                                    fScore.set(edge.target, tentativeG + this.distance(targetNode.x, targetNode.y, endNode.x, endNode.y));
+                                    openSet.add(edge.target);
+                                }
+                            }
+                        }
+                        return null;
+                    }
+                    reconstructPath(cameFrom, currentId) {
+                        const path = [this.nodes.get(currentId)];
+                        while (cameFrom.has(currentId)) {
+                            currentId = cameFrom.get(currentId);
+                            path.unshift(this.nodes.get(currentId));
+                        }
+                        return path;
+                    }
+                }
+
+                const navMesh = new NavMesh();
+                const data = window.sheetData.valueRanges;
+                try {
+                    if (data[1] && data[1].values) data[1].values.forEach(row => { try { navMesh.addPath(JSON.parse(row[1])); } catch(e){} });
+                    if (data[2] && data[2].values) data[2].values.forEach(row => { navMesh.connect(parseFloat(row[1]), parseFloat(row[2]), parseFloat(row[3]), parseFloat(row[4])); });
+                    if (data[3] && data[3].values) data[3].values.forEach(row => { navMesh.connect(parseFloat(row[1]), parseFloat(row[2]), parseFloat(row[3]), parseFloat(row[4])); });
+                    
+                    navMesh.weldGaps(40);
+
+                } catch (e) {
+                    alert("GAMA GPS: Falha ao compilar dados do Yaga."); return;
+                }
+
+                let state = 'WAIT_A'; let pointA = null; let pointB = null; let fabricObjects = [];
+                const uiPosA = document.getElementById('gama-pos-a');
+                const uiPosB = document.getElementById('gama-pos-b');
+
+                function updateUI() {
+                    uiPosA.innerText = pointA ? Math.round(pointA.x)+', '+Math.round(pointA.y) : "Aguardando...";
+                    uiPosB.innerText = pointB ? Math.round(pointB.x)+', '+Math.round(pointB.y) : "Aguardando...";
+                    if (state === 'WAIT_A') { uiStatus.innerText = "1. CLIQUE PARA DEFINIR ORIGEM"; uiStatus.style.color = "#00ffcc"; boxStatus.style.borderColor = "#00ffcc"; }
+                    else if (state === 'WAIT_B') { uiStatus.innerText = "2. CLIQUE PARA DEFINIR DESTINO"; uiStatus.style.color = "#ff0055"; boxStatus.style.borderColor = "#ff0055"; }
+                    else if (state === 'DONE') { uiStatus.innerText = "ROTA PRONTA. SIGA O HOLOGRAMA."; uiStatus.style.color = "#00ffcc"; boxStatus.style.borderColor = "#00ffcc"; }
+                    else if (state === 'OFFROAD') { uiStatus.innerText = "AVISO: SEM ESTRADAS. USANDO VOO DIRETO."; uiStatus.style.color = "#ffcc00"; boxStatus.style.borderColor = "#ffcc00"; }
+                }
+
+                function clearRoute() {
+                    fabricObjects.forEach(obj => fbCanvas.remove(obj));
+                    fabricObjects = [];
+                    fbCanvas.requestRenderAll();
+                }
+
+                function drawRoute(routeNodes, isOffroad) {
+                    clearRoute();
+                    const pathPoints = [];
+                    if(!isOffroad) pathPoints.push({ x: pointA.x, y: pointA.y });
+                    routeNodes.forEach(n => pathPoints.push({ x: n.x, y: n.y }));
+                    if(!isOffroad) pathPoints.push({ x: pointB.x, y: pointB.y });
+
+                    const colorLine = isOffroad ? '#ffcc00' : '#00ffcc';
+                    const strokeDashArray = isOffroad ? [15, 10] : null;
+
+                    const polyline = new fabric.Polyline(pathPoints, { stroke: colorLine, strokeWidth: 8, strokeDashArray: strokeDashArray, fill: '', selectable: false, evented: false, objectCaching: false, shadow: new fabric.Shadow({ color: colorLine, blur: 15 }) });
+                    const pinA = new fabric.Circle({ left: pointA.x, top: pointA.y, radius: 12, fill: '#00ffcc', originX: 'center', originY: 'center', selectable: false, evented: false, shadow: new fabric.Shadow({color: '#00ffcc', blur: 10})});
+                    const pinB = new fabric.Circle({ left: pointB.x, top: pointB.y, radius: 12, fill: '#ff0055', originX: 'center', originY: 'center', selectable: false, evented: false, shadow: new fabric.Shadow({color: '#ff0055', blur: 10})});
+                    
+                    fbCanvas.add(polyline, pinA, pinB);
+                    fabricObjects.push(polyline, pinA, pinB);
+                    fbCanvas.requestRenderAll();
+                }
+
+                fbCanvas.on('mouse:down', function(options) {
+                    if(options.e.button !== 0 || options.e.shiftKey) return;
+                    const pointer = fbCanvas.getPointer(options.e);
+                    if (state === 'WAIT_A') {
+                        pointA = { x: pointer.x, y: pointer.y }; state = 'WAIT_B'; updateUI();
+                    } else if (state === 'WAIT_B') {
+                        pointB = { x: pointer.x, y: pointer.y };
+                        const startData = navMesh.findNearestNode(pointA.x, pointA.y);
+                        const endData = navMesh.findNearestNode(pointB.x, pointB.y);
+                        
+                        let routeFound = false;
+                        if (startData.id && endData.id) {
+                            const route = navMesh.findRoute(startData.id, endData.id);
+                            if (route) { drawRoute(route, false); state = 'DONE'; routeFound = true; }
+                        }
+                        
+                        if (!routeFound) {
+                            drawRoute([{x: pointA.x, y: pointA.y}, {x: pointB.x, y: pointB.y}], true);
+                            state = 'OFFROAD';
+                        }
+                        updateUI();
+                    }
+                });
+
+                const btnReset = document.getElementById('gama-btn-reset');
+                btnReset.addEventListener('click', () => { state = 'WAIT_A'; pointA = null; pointB = null; clearRoute(); updateUI(); });
+                btnReset.onmouseover = () => { btnReset.style.borderColor = '#00ffcc'; btnReset.style.color = '#00ffcc'; };
+                btnReset.onmouseout = () => { btnReset.style.borderColor = '#555'; btnReset.style.color = '#ddd'; };
+                
+                updateUI();
+            }
+
+            let fbFound = null;
+            if (window.fabric && window.fabric.instances && window.fabric.instances.length > 0) fbFound = window.fabric.instances[0];
+            else if (window.fabric && window.fabric._instances && window.fabric._instances.length > 0) fbFound = window.fabric._instances[0];
+            else {
+                for (let key in window) {
+                    try {
+                        let obj = window[key];
+                        if (obj && obj.lowerCanvasEl && obj.renderAll) { fbFound = obj; break; }
+                        if (obj && obj.canvas && obj.canvas.lowerCanvasEl && obj.canvas.renderAll) { fbFound = obj.canvas; break; }
+                    } catch(e) {}
+                }
+            }
+
+            if (fbFound) {
+                initGPS(fbFound);
+            } else {
+                if (window.fabric && window.fabric.Canvas) {
+                    const origRender = window.fabric.Canvas.prototype.renderAll;
+                    window.fabric.Canvas.prototype.renderAll = function() {
+                        if (!window.__gamaFbCanvas) window.__gamaFbCanvas = this;
+                        return origRender.apply(this, arguments);
+                    };
+                    const origReq = window.fabric.Canvas.prototype.requestRenderAll;
+                    if (origReq) {
+                        window.fabric.Canvas.prototype.requestRenderAll = function() {
+                            if (!window.__gamaFbCanvas) window.__gamaFbCanvas = this;
+                            return origReq.apply(this, arguments);
+                        };
+                    }
+                    window.dispatchEvent(new Event('resize'));
+                    let attempts = 0;
+                    const interval = setInterval(() => {
+                        if (window.__gamaFbCanvas) {
+                            clearInterval(interval);
+                            initGPS(window.__gamaFbCanvas);
+                        }
+                        attempts++;
+                        if (attempts > 50) {
+                            clearInterval(interval);
+                            document.getElementById('gama-status').innerText = "FALHA. NAO ACHOU O CANVAS.";
+                            document.getElementById('gama-status').style.color = "#ff0000";
+                        }
+                    }, 100);
+                } else {
+                    alert("GAMA GPS: Engine Fabric.js nao encontrada.");
+                }
+            }
+        })();
+        `;
+
+        const minified = rawCode.replace(/[\r\n]+/g, '').replace(/\s{2,}/g, ' ');
+        document.getElementById('drag-btn').href = 'javascript:' + encodeURIComponent(minified);
+    </script>
+</body>
+</html>
